@@ -29,6 +29,12 @@ class XmlCompressorMojoTest {
     private static final Logger LOG = LoggerFactory.getLogger(XmlCompressorMojoTest.class);
 
     /**
+     * Instantiates a new xml compressor mojo test.
+     */
+    XmlCompressorMojoTest() {
+    }
+
+    /**
      * Sets the up class.
      */
     @BeforeAll

@@ -35,6 +35,12 @@ class FileToolTest {
     private static final Logger LOG = LoggerFactory.getLogger(FileToolTest.class);
 
     /**
+     * Instantiates a new file tool test.
+     */
+    FileToolTest() {
+    }
+
+    /**
      * Sets the up class.
      */
     @BeforeAll

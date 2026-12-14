@@ -32,6 +32,12 @@ class HelpMojoTest {
     private static final String HELP_MOJO_CLASS = "com.github.hazendaz.maven.htmlcompressor_maven_plugin.HelpMojo";
 
     /**
+     * Instantiates a new help mojo test.
+     */
+    HelpMojoTest() {
+    }
+
+    /**
      * Test execute normalizes invalid formatting parameters.
      *
      * @throws Exception

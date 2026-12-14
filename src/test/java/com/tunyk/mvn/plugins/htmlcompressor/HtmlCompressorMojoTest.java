@@ -29,6 +29,12 @@ class HtmlCompressorMojoTest {
     private static final Logger LOG = LoggerFactory.getLogger(HtmlCompressorMojoTest.class);
 
     /**
+     * Instantiates a new html compressor mojo test.
+     */
+    HtmlCompressorMojoTest() {
+    }
+
+    /**
      * Sets the up class.
      */
     @BeforeAll

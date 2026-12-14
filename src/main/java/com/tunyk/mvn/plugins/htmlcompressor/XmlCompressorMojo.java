@@ -57,6 +57,12 @@ public class XmlCompressorMojo extends AbstractMojo {
     @Parameter(property = "htmlcompressor.encoding", defaultValue = "UTF-8")
     private String encoding = "UTF-8";
 
+    /**
+     * Instantiates a new xml compressor mojo.
+     */
+    public XmlCompressorMojo() {
+    }
+
     @Override
     public void execute() throws MojoExecutionException {
         // Check if plugin run should be skipped

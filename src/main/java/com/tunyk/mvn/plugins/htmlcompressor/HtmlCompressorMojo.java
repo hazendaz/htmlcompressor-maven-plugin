@@ -228,6 +228,12 @@ public class HtmlCompressorMojo extends AbstractMojo {
     @Parameter(property = "htmlcompressor.closureExterns")
     private String[] closureExterns;
 
+    /**
+     * Instantiates a new html compressor mojo.
+     */
+    public HtmlCompressorMojo() {
+    }
+
     @Override
     public void execute() throws MojoExecutionException {
         // Check if plugin run should be skipped
