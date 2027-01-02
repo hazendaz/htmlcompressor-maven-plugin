@@ -7,6 +7,8 @@
  */
 package com.tunyk.mvn.plugins.htmlcompressor;
 
+import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -461,6 +463,93 @@ class HtmlCompressorMojoTest {
                 "Template1.html should exist in output when using custom preserve patterns");
 
         LOG.info("Passed");
+    }
+
+    /**
+     * Create mojo.
+     *
+     * @param tempDir
+     *            the temp dir
+     * @param html
+     *            the html
+     *
+     * @return the html compressor mojo
+     *
+     * @throws IOException
+     *             the io exception
+     */
+    private HtmlCompressorMojo createMojo(Path tempDir, String html) throws IOException {
+        Path source = Files.createDirectory(tempDir.resolve("source"));
+        Files.writeString(source.resolve("index.html"), html);
+        HtmlCompressorMojo mojo = new HtmlCompressorMojo();
+        mojo.setSrcFolder(source.toString());
+        mojo.setTargetFolder(tempDir.resolve("output").toString());
+        mojo.setJavascriptHtmlSprite(false);
+        mojo.setHtmlCompressionStatistics(tempDir.resolve("statistics.txt").toString());
+        return mojo;
+    }
+
+    /**
+     * Preserves matching text from pattern file.
+     *
+     * @param tempDir
+     *            the temp dir
+     *
+     * @throws Exception
+     *             the exception
+     */
+    @Test
+    void preservesMatchingTextFromPatternFile(@TempDir Path tempDir) throws Exception {
+        HtmlCompressorMojo mojo = createMojo(tempDir, "<p>keep   this and   compress   that</p>");
+        Path patterns = Files.writeString(tempDir.resolve("patterns.txt"), "\nkeep +this\n");
+        mojo.setPreservePatternFiles(new File[] { patterns.toFile() });
+        mojo.execute();
+
+        Assertions.assertEquals("<p>keep   this and compress that</p>",
+                Files.readString(tempDir.resolve("output/index.html")));
+    }
+
+    /**
+     * Rejects invalid pattern file.
+     *
+     * @param tempDir
+     *            the temp dir
+     *
+     * @throws IOException
+     *             the io exception
+     */
+    @Test
+    void rejectsInvalidPatternFile(@TempDir Path tempDir) throws IOException {
+        HtmlCompressorMojo mojo = createMojo(tempDir, "<p>test</p>");
+        Path patterns = Files.writeString(tempDir.resolve("patterns.txt"), "[invalid");
+        mojo.setPreservePatternFiles(new File[] { patterns.toFile() });
+        Assertions.assertThrows(MojoExecutionException.class, mojo::execute);
+    }
+
+    /**
+     * Compresses inline script with closure.
+     *
+     * @param tempDir
+     *            the temp dir
+     *
+     * @throws Exception
+     *             the exception
+     */
+    @Test
+    void compressesInlineScriptWithClosure(@TempDir Path tempDir) throws Exception {
+        Path externs = Files.writeString(tempDir.resolve("externs.js"), "function display(value) {}");
+        for (String level : new String[] { "simple", "whitespace", "advanced" }) {
+            Path folder = Files.createDirectory(tempDir.resolve(level));
+            HtmlCompressorMojo mojo = createMojo(folder, "<script>display(  42  );</script>");
+            mojo.setCompressJavaScript(true);
+            mojo.setJsCompressor("closure");
+            mojo.setClosureOptLevel(level);
+            mojo.setClosureCustomExternsOnly(true);
+            mojo.setClosureExterns(new String[] { externs.toString() });
+            mojo.execute();
+
+            Assertions.assertTrue(Files.readString(folder.resolve("output/index.html")).contains("display(42)"), level);
+        }
     }
 
     /**

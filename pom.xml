@@ -4,7 +4,7 @@
     SPDX-License-Identifier: Apache-2.0
     See LICENSE file for details.
 
-    Copyright 2018-2026 Hazendaz
+    Copyright 2018-2027 Hazendaz
     Copyright 2011-2018 tunyk
 
 -->
@@ -77,7 +77,7 @@
         <javadoc.legacy.mode>true</javadoc.legacy.mode>
 
         <!-- Jacoco minimum code coverage -->
-        <jacoco.minimum.coverage>0.81</jacoco.minimum.coverage>
+        <jacoco.minimum.coverage>0.84</jacoco.minimum.coverage>
 
         <!-- Automatic Module Name -->
         <module.name>com.github.hazendaz.htmlcompressor.maven.plugin</module.name>
