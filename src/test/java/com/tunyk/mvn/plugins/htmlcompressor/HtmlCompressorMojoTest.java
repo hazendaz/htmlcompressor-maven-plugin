@@ -426,8 +426,9 @@ class HtmlCompressorMojoTest {
         htmlCompressorMojo.setTargetFolder(tempDir.toString());
         htmlCompressorMojo.setJavascriptHtmlSprite(false);
         htmlCompressorMojo.setHtmlCompressionStatistics(tempDir.resolve("statistics.txt").toString());
-        htmlCompressorMojo
-                .setPredefinedPreservePatterns(new String[] { "PHP_TAG_PATTERN", "SERVER_SCRIPT_TAG_PATTERN" });
+        String[] patterns = { "unknown", "SERVER_SCRIPT_TAG_PATTERN", "PHP_TAG_PATTERN", "PHP_TAG_PATTERN" };
+        htmlCompressorMojo.setPredefinedPreservePatterns(patterns);
+        Assertions.assertArrayEquals(patterns, htmlCompressorMojo.getPredefinedPreservePatterns());
         htmlCompressorMojo.execute();
 
         // Files should still be created successfully
@@ -455,7 +456,7 @@ class HtmlCompressorMojoTest {
         htmlCompressorMojo.setTargetFolder(tempDir.toString());
         htmlCompressorMojo.setJavascriptHtmlSprite(false);
         htmlCompressorMojo.setHtmlCompressionStatistics(tempDir.resolve("statistics.txt").toString());
-        htmlCompressorMojo.setPreservePatterns(new String[] { "<div[^>]*>.*?</div>" });
+        htmlCompressorMojo.setPreservePatterns(new String[] { "", "<div[^>]*>.*?</div>" });
         htmlCompressorMojo.execute();
 
         // Files should still be created successfully
@@ -503,6 +504,7 @@ class HtmlCompressorMojoTest {
         HtmlCompressorMojo mojo = createMojo(tempDir, "<p>keep   this and   compress   that</p>");
         Path patterns = Files.writeString(tempDir.resolve("patterns.txt"), "\nkeep +this\n");
         mojo.setPreservePatternFiles(new File[] { patterns.toFile() });
+        Assertions.assertArrayEquals(new File[] { patterns.toFile() }, mojo.getPreservePatternFiles());
         mojo.execute();
 
         Assertions.assertEquals("<p>keep   this and compress that</p>",
@@ -538,8 +540,8 @@ class HtmlCompressorMojoTest {
     @Test
     void compressesInlineScriptWithClosure(@TempDir Path tempDir) throws Exception {
         Path externs = Files.writeString(tempDir.resolve("externs.js"), "function display(value) {}");
-        for (String level : new String[] { "simple", "whitespace", "advanced" }) {
-            Path folder = Files.createDirectory(tempDir.resolve(level));
+        for (String level : new String[] { "simple", "whitespace", "advanced", null }) {
+            Path folder = Files.createDirectory(tempDir.resolve(String.valueOf(level)));
             HtmlCompressorMojo mojo = createMojo(folder, "<script>display(  42  );</script>");
             mojo.setCompressJavaScript(true);
             mojo.setJsCompressor("closure");

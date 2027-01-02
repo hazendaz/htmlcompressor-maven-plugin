@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: Apache-2.0
  * See LICENSE file for details.
  *
- * Copyright 2018-2026 Hazendaz
+ * Copyright 2018-2027 Hazendaz
  * Copyright 2011-2018 tunyk
  */
 package com.tunyk.mvn.plugins.htmlcompressor;
@@ -17,9 +17,13 @@ import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.apache.maven.plugin.Mojo;
 import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.maven.plugin.logging.Log;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.xml.sax.InputSource;
 
@@ -56,6 +60,69 @@ class HelpMojoTest {
     }
 
     /**
+     * Shows only requested goal in summary.
+     *
+     * @throws Exception
+     *             the exception
+     */
+    @Test
+    void showsOnlyRequestedGoalInSummary() throws Exception {
+        Mojo mojo = (Mojo) newHelpMojo();
+        setField(mojo, "lineLength", 80);
+        setField(mojo, "indentSize", 2);
+        setField(mojo, "goal", "xml");
+        Log log = Mockito.mock(Log.class);
+        Mockito.when(log.isInfoEnabled()).thenReturn(true);
+        mojo.setLog(log);
+        mojo.execute();
+
+        ArgumentCaptor<CharSequence> message = ArgumentCaptor.forClass(CharSequence.class);
+        Mockito.verify(log).info(message.capture());
+        String output = message.getValue().toString();
+        Assertions.assertTrue(output.contains("htmlcompressor:xml"));
+        Assertions.assertFalse(output.contains("htmlcompressor:html"));
+        Assertions.assertFalse(output.contains("Available parameters"));
+    }
+
+    /**
+     * Deprecated goal shows description only in detailed help.
+     *
+     * @throws Exception
+     *             the exception
+     */
+    @Test
+    void deprecatedGoalShowsDescriptionOnlyInDetailedHelp() throws Exception {
+        Object mojo = newHelpMojo();
+        setField(mojo, "lineLength", 80);
+        setField(mojo, "indentSize", 2);
+        setField(mojo, "goal", "");
+        Element goal = parse("""
+                <mojo>
+                  <goal>legacy</goal>
+                  <deprecated>Use html instead</deprecated>
+                  <description>Legacy compression</description>
+                  <parameters>
+                    <parameter><name>option</name><description/><required>false</required><deprecated/></parameter>
+                  </parameters>
+                </mojo>
+                """).getDocumentElement();
+        Class<?>[] signature = { StringBuilder.class, String.class, Element.class };
+        StringBuilder summary = new StringBuilder();
+        invokeInstance(mojo, "writeGoal", signature, summary, "plugin", goal);
+        Assertions.assertTrue(summary.toString().contains("Deprecated. Use html instead"));
+        Assertions.assertFalse(summary.toString().contains("Legacy compression"));
+
+        setField(mojo, "detail", true);
+        StringBuilder detail = new StringBuilder();
+        invokeInstance(mojo, "writeGoal", signature, detail, "plugin", goal);
+        String output = detail.toString();
+        Assertions.assertTrue(output.contains("Legacy compression"));
+        Assertions.assertTrue(output.contains("option"));
+        Assertions.assertFalse(output.contains("Default:"));
+        Assertions.assertFalse(output.contains("User property:"));
+    }
+
+    /**
      * Test get property from expression variants.
      *
      * @throws Exception
@@ -63,6 +130,7 @@ class HelpMojoTest {
      */
     @Test
     void testGetPropertyFromExpressionVariants() throws Exception {
+        Assertions.assertNull(invokeStatic("getPropertyFromExpression", new Class<?>[] { String.class }, "${open"));
         Assertions.assertEquals("user.prop",
                 invokeStatic("getPropertyFromExpression", new Class<?>[] { String.class }, "${user.prop}"));
         Assertions.assertNull(invokeStatic("getPropertyFromExpression", new Class<?>[] { String.class }, "user.prop"));
@@ -89,6 +157,11 @@ class HelpMojoTest {
         ReflectiveOperationException duplicateSingleChild = Assertions.assertThrows(ReflectiveOperationException.class,
                 () -> invokeStatic("findSingleChild", new Class<?>[] { Node.class, String.class }, root, "item"));
         Assertions.assertInstanceOf(MojoExecutionException.class, duplicateSingleChild.getCause());
+
+        ReflectiveOperationException duplicateRequiredChild = Assertions.assertThrows(
+                ReflectiveOperationException.class,
+                () -> invokeStatic("getSingleChild", new Class<?>[] { Node.class, String.class }, root, "item"));
+        Assertions.assertInstanceOf(MojoExecutionException.class, duplicateRequiredChild.getCause());
 
         ReflectiveOperationException missingGetSingleChild = Assertions.assertThrows(ReflectiveOperationException.class,
                 () -> invokeStatic("getSingleChild", new Class<?>[] { Node.class, String.class }, root, "missing"));

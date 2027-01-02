@@ -2,11 +2,12 @@
  * SPDX-License-Identifier: Apache-2.0
  * See LICENSE file for details.
  *
- * Copyright 2018-2026 Hazendaz
+ * Copyright 2018-2027 Hazendaz
  * Copyright 2011-2018 tunyk
  */
 package com.tunyk.mvn.plugins.htmlcompressor;
 
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -136,6 +137,26 @@ class HtmlCompressorTest {
                         + compressedSize + "B)");
 
         LOG.info("Passed");
+    }
+
+    /**
+     * Empty extensions and null encoding use defaults.
+     *
+     * @param tempDir
+     *            the temp dir
+     *
+     * @throws Exception
+     *             the exception
+     */
+    @Test
+    void emptyExtensionsAndNullEncodingUseDefaults(@TempDir Path tempDir) throws Exception {
+        HtmlCompressor compressor = new HtmlCompressor("src/test/resources/html", tempDir.toString());
+        compressor.setFileExtensions(new String[0]);
+        compressor.setFileEncoding(null);
+        compressor.compress();
+
+        Assertions.assertEquals(Charset.defaultCharset(), compressor.getFileEncoding());
+        Assertions.assertTrue(Files.exists(tempDir.resolve("templates/Template1.html")));
     }
 
     /**
