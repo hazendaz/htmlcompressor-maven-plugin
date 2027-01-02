@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: Apache-2.0
  * See LICENSE file for details.
  *
- * Copyright 2018-2026 Hazendaz
+ * Copyright 2018-2027 Hazendaz
  * Copyright 2011-2018 tunyk
  */
 package com.tunyk.mvn.plugins.htmlcompressor;
@@ -11,12 +11,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.maven.plugin.logging.Log;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mockito;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -146,17 +148,19 @@ class HtmlCompressorMojoTest {
      */
     @Test
     void testExecuteNonExistentSrcFolder(@TempDir Path tempDir) throws MojoExecutionException {
-        LOG.info("Testing mojo execution with non-existent source folder...");
-
+        String source = tempDir.resolve("missing").toString();
+        Log log = Mockito.mock(Log.class);
         HtmlCompressorMojo htmlCompressorMojo = new HtmlCompressorMojo();
-        htmlCompressorMojo.setSrcFolder("/nonexistent/path/to/resources");
+        htmlCompressorMojo.setLog(log);
+        htmlCompressorMojo.setSrcFolder(source);
         htmlCompressorMojo.setTargetFolder(tempDir.toString());
 
         // Should not throw an exception; just log a warning and return
         Assertions.assertDoesNotThrow(htmlCompressorMojo::execute,
                 "Execution should not throw when source folder does not exist");
 
-        LOG.info("Passed");
+        Mockito.verify(log).warn("Compressor folder does not exist, skipping compression of " + source);
+        Mockito.verifyNoMoreInteractions(log);
     }
 
     /**
